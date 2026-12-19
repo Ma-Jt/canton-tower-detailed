@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/canton-tower-detailed' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/%E5%B9%BF%E5%B7%9E%E5%A1%94_%E7%BB%86%E5%8C%96%E7%89%88.blend?ref=$GITHUB_SHA" > 'Canton-Tower-Detail.blend'
+          echo '72c669df364f96a3a08be0df29d8525b89c46516660968c608ddef0ede1dfd34  Canton-Tower-Detail.blend' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[Canton-Tower-Detail.blend](https://github.com/Ma-Jt/canton-tower-detailed/releases/download/v1.0.0/Canton-Tower-Detail.blend)**（20.2 MiB）
+          
+          用 Blender 打开，建议使用 5.3 或更新版本。无需解压。
+          
+          从全塔日景切到塔顶，可以沿轨道观察红色球舱、行走轮和观景台入口。
+          
+          [图文介绍](https://github.com/Ma-Jt/canton-tower-detailed#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `72c669df364f96a3a08be0df29d8525b89c46516660968c608ddef0ede1dfd34`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'Canton-Tower-Detail.blend' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '广州塔 · Blender 细化版 · v1.0.0' --notes-file notes.md
